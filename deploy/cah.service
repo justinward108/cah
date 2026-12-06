@@ -1,0 +1,25 @@
+[Unit]
+Description=Cards Against Discord (Cards Against Humanity bot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=cah
+Group=cah
+WorkingDirectory=/opt/cah/app
+Environment=CAH_ENV=/opt/cah/app/.env
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/opt/cah/venv/bin/python -m cards_against_discord
+Restart=on-failure
+RestartSec=5
+# Hardening
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/cah/data
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
