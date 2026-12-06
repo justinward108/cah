@@ -7,8 +7,8 @@ if [ -f /opt/cah/data/cah_bot.db ]; then
   cp /opt/cah/data/cah_bot.db "/opt/cah/data/cah_bot.db.bak-$(date +%Y%m%d-%H%M%S)"
 fi
 
-rm -rf /opt/cah/app/cards_against_discord
-cp -r "$SRC"/cards_against_discord "$SRC"/requirements.txt /opt/cah/app/
+rm -rf /opt/cah/app/cah
+cp -r "$SRC"/cah "$SRC"/requirements.txt /opt/cah/app/
 /opt/cah/venv/bin/pip install -q -r /opt/cah/app/requirements.txt
 
 cp "$SRC"/deploy/cah.service /etc/systemd/system/cah.service

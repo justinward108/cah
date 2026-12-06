@@ -14,7 +14,7 @@ from .database import CardDatabase
 from .engine import GameError, GameManager, GameSession, RoundResult
 from .views import CzarJudgeView, RoundActionView
 
-logger = logging.getLogger("cards_against_discord")
+logger = logging.getLogger("cah")
 
 
 def _configure_logging(level_name: str) -> None:

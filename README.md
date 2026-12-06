@@ -69,11 +69,11 @@ Based on [DivinoAG/CardsAgainstDiscord](https://github.com/DivinoAG/CardsAgainst
 3. Clone the repository into `~/cah`:
    - If your server uses **SSH keys** for GitHub:
      ```bash
-     git clone git@github.com:justinward108/cards-against-discord.git ~/cah
+     git clone git@github.com:justinward108/cah.git ~/cah
      ```
    - Or over **HTTPS** (GitHub will prompt for your username and Personal Access Token if the repo is private):
      ```bash
-     git clone https://github.com/justinward108/cards-against-discord.git ~/cah
+     git clone https://github.com/justinward108/cah.git ~/cah
      ```
 4. Enter the cloned folder:
    ```bash
@@ -193,6 +193,6 @@ python3 -m venv .venv
 source .venv/bin/activate   # or .venv\Scripts\Activate.ps1 on Windows
 pip install -r requirements-dev.txt
 cp .env.example .env
-python -m cards_against_discord
+python -m cah
 pytest
 ```

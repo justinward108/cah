@@ -1,4 +1,4 @@
-"""Discord UI Views and interactive controls for Cards Against Discord."""
+"""Discord UI Views and interactive controls for CAH."""
 from __future__ import annotations
 
 from typing import Awaitable, Callable

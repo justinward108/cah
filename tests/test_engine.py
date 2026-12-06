@@ -2,8 +2,8 @@ from __future__ import annotations
 
 import unittest
 
-from cards_against_discord.database import CardDatabase
-from cards_against_discord.engine import GameError, GameManager
+from cah.database import CardDatabase
+from cah.engine import GameError, GameManager
 
 
 class EngineTests(unittest.TestCase):

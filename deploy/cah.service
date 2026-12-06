@@ -10,7 +10,7 @@ Group=cah
 WorkingDirectory=/opt/cah/app
 Environment=CAH_ENV=/opt/cah/app/.env
 Environment=PYTHONDONTWRITEBYTECODE=1
-ExecStart=/opt/cah/venv/bin/python -m cards_against_discord
+ExecStart=/opt/cah/venv/bin/python -m cah
 Restart=on-failure
 RestartSec=5
 # Hardening

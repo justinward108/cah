@@ -9,8 +9,8 @@ apt-get install -y python3 python3-venv
 
 id cah >/dev/null 2>&1 || useradd --system --home /opt/cah --shell /usr/sbin/nologin cah
 mkdir -p /opt/cah/app /opt/cah/data
-rm -rf /opt/cah/app/cards_against_discord
-cp -r "$SRC"/cards_against_discord "$SRC"/requirements.txt /opt/cah/app/
+rm -rf /opt/cah/app/cah
+cp -r "$SRC"/cah "$SRC"/requirements.txt /opt/cah/app/
 [ -f /opt/cah/app/.env ] || cp "$SRC"/.env.example /opt/cah/app/.env
 
 python3 -m venv /opt/cah/venv

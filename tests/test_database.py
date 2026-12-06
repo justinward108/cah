@@ -5,8 +5,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from cards_against_discord.config import load_settings
-from cards_against_discord.database import CardDatabase
+from cah.config import load_settings
+from cah.database import CardDatabase
 
 
 class DatabaseTests(unittest.TestCase):
