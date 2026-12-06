@@ -1,5 +1,5 @@
 [Unit]
-Description=Cards Against Discord (Cards Against Humanity bot)
+Description=CAH (Cards Against Humanity Discord bot)
 After=network-online.target
 Wants=network-online.target
 

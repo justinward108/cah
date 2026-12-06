@@ -163,7 +163,7 @@ class CAHBot(discord.Client):
     def _register_commands(self) -> None:
         tree = self.tree
 
-        @tree.command(name="cah-help", description="Show Cards Against Discord commands")
+        @tree.command(name="cah-help", description="Show CAH bot commands")
         async def cah_help(interaction: discord.Interaction) -> None:
             text = (
                 "**Player Commands**\n"
@@ -343,7 +343,7 @@ class CAHBot(discord.Client):
                 ephemeral=True,
             )
 
-        @tree.command(name="leaderboard", description="Show top Cards Against Discord players")
+        @tree.command(name="leaderboard", description="Show top CAH players")
         async def leaderboard_cmd(interaction: discord.Interaction) -> None:
             leaders = self.db.get_leaderboard(limit=10)
             if not leaders:

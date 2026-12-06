@@ -1,6 +1,6 @@
-# Cards Against Discord
+# CAH (Cards Against Humanity Discord Bot)
 
-A Discord bot for playing Cards Against Humanity inside Discord channels, packaged as a hardened Linux `systemd` service with one-command install, deploy/update, and restart scripts (matching `the-modfather` and `vision`).
+A Discord bot (**CAH**) for playing Cards Against Humanity inside Discord channels, packaged as a hardened Linux `systemd` service (`cah`) with one-command install, deploy/update, and restart scripts (matching `the-modfather` and `vision`).
 
 Based on [DivinoAG/CardsAgainstDiscord](https://github.com/DivinoAG/CardsAgainstDiscord), rewritten for `discord.py` 2.x with working slash commands, private ephemeral hand selection (no DMs required), per-channel game isolation, bundled starter decks, and SQLite persistence.
 
@@ -40,7 +40,7 @@ Based on [DivinoAG/CardsAgainstDiscord](https://github.com/DivinoAG/CardsAgainst
 ### Step 1: Create the Discord Bot Application
 
 1. Go to the [Discord Developer Portal](https://discord.com/developers/applications) and click **New Application**.
-2. Name it **Cards Against Discord** (or whatever name you want) and click **Create**.
+2. Name it **CAH** and click **Create**.
 3. Open the **Bot** tab on the left:
    - Click **Reset Token** → **Yes, do it!** → copy the token and keep it safe. You will paste this into `DISCORD_TOKEN` on your server.
    - You do **not** need any Privileged Gateway Intents (no Message Content or Server Members intent required).
@@ -65,26 +65,26 @@ Based on [DivinoAG/CardsAgainstDiscord](https://github.com/DivinoAG/CardsAgainst
    cd ~
    pwd
    ```
-   *(This puts you in `/home/<your-user>` — or `/root` if you are logged in as `root`. Keeping your source clones in `~/cards-against-discord`, `~/the-modfather`, etc. keeps them cleanly separated from the live runtime directories in `/opt/`.)*
-3. Clone the repository:
+   *(This puts you in `/home/<your-user>` — or `/root` if you are logged in as `root`. Keeping your source clones in `~/cah`, `~/the-modfather`, etc. keeps them cleanly separated from the live runtime directories in `/opt/`.)*
+3. Clone the repository into `~/cah`:
    - If your server uses **SSH keys** for GitHub:
      ```bash
-     git clone git@github.com:justinward108/cards-against-discord.git ~/cards-against-discord
+     git clone git@github.com:justinward108/cards-against-discord.git ~/cah
      ```
    - Or over **HTTPS** (GitHub will prompt for your username and Personal Access Token if the repo is private):
      ```bash
-     git clone https://github.com/justinward108/cards-against-discord.git ~/cards-against-discord
+     git clone https://github.com/justinward108/cards-against-discord.git ~/cah
      ```
 4. Enter the cloned folder:
    ```bash
-   cd ~/cards-against-discord
+   cd ~/cah
    ```
 
 ---
 
 ### Step 3: Run the One-Time Installer
 
-From `~/cards-against-discord`, run:
+From `~/cah`, run:
 
 ```bash
 sudo bash deploy/install.sh
@@ -148,7 +148,7 @@ sudo journalctl -u cah -f
 Look for lines like:
 ```text
 Synced 17 global slash commands
-Logged in as Cards Against Discord#1234 (id=...)
+Logged in as CAH#1234 (id=...)
 ```
 Press **Ctrl + C** to stop watching the logs — the bot stays running in the background.
 
@@ -158,7 +158,7 @@ Press **Ctrl + C** to stop watching the logs — the bot stays running in the ba
 
 ### Deploy a New Version from GitHub
 ```bash
-cd ~/cards-against-discord
+cd ~/cah
 git pull
 sudo bash deploy/update.sh
 ```
@@ -166,11 +166,11 @@ sudo bash deploy/update.sh
 
 ### Restart, Stop, Start, or Check Status
 ```bash
-sudo bash ~/cards-against-discord/deploy/restart.sh   # restart + print status
-sudo systemctl restart cah                            # restart directly
-sudo systemctl stop cah                               # stop the bot
-sudo systemctl start cah                              # start the bot
-sudo systemctl status cah                             # check if running
+sudo bash ~/cah/deploy/restart.sh   # restart + print status
+sudo systemctl restart cah          # restart directly
+sudo systemctl stop cah             # stop the bot
+sudo systemctl start cah            # start the bot
+sudo systemctl status cah           # check if running
 ```
 
 ### View Logs

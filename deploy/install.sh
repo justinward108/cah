@@ -25,6 +25,6 @@ systemctl daemon-reload
 systemctl enable cah
 
 echo
-echo "Installed Cards Against Discord service (cah). Next:"
+echo "Installed CAH service (cah). Next:"
 echo "  1. sudo nano /opt/cah/app/.env    (set DISCORD_TOKEN, optional DEV_GUILD_ID)"
 echo "  2. sudo systemctl start cah && sudo journalctl -u cah -f"

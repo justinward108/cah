@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Restart the Cards Against Discord systemd service and show status:
+# Restart the CAH systemd service and show status:
 #   sudo bash deploy/restart.sh
 set -euo pipefail
 systemctl restart cah
