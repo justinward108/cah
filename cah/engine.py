@@ -1,4 +1,4 @@
-"""Per-channel Cards Against Humanity game state machine."""
+"""Per-channel Cards Against Humanity game state machine (isolated per guild)."""
 from __future__ import annotations
 
 import random
@@ -31,16 +31,18 @@ class RoundResult:
 
 
 class GameSession:
-    """Manages one CAH game inside a single Discord channel."""
+    """Manages one CAH game inside a single Discord channel (scoped to its guild)."""
 
     def __init__(
         self,
+        guild_id: int,
         channel_id: int,
         db: CardDatabase,
         hand_size: int = 7,
         timer_seconds: int = 15,
         points_to_win: int = 7,
     ) -> None:
+        self.guild_id = guild_id
         self.channel_id = channel_id
         self.db = db
         self.hand_size = hand_size
@@ -62,10 +64,10 @@ class GameSession:
         self._white_deck: list[str] = []
 
     def _refill_deck(self, card_type: str) -> list[str]:
-        cards = self.db.fetch_cards(card_type, enabled_only=True)
+        cards = self.db.fetch_cards(self.guild_id, card_type, enabled_only=True)
         if not cards:
             raise GameError(
-                f"No enabled {card_type} cards are available. "
+                f"No enabled {card_type} cards are available in this server. "
                 "Use /filterpacks or /addcards to enable some cards."
             )
         random.shuffle(cards)
@@ -89,7 +91,7 @@ class GameSession:
     def join(self, player_id: int, display_name: str) -> PlayerState:
         if player_id in self.players:
             raise GameError("You are already in this game.")
-        self.db.ensure_player(player_id, display_name)
+        self.db.ensure_player(self.guild_id, player_id, display_name)
         state = PlayerState(player_id=player_id, display_name=display_name)
         self.players[player_id] = state
         self.player_order.append(player_id)
@@ -198,12 +200,12 @@ class GameSession:
             winner_score = 1
 
         black = self.black_card or ""
-        self.db.record_round_win(winner_id, winner_name, black, winning_card)
+        self.db.record_round_win(self.guild_id, winner_id, winner_name, black, winning_card)
 
         game_winner_id: int | None = None
         if winner_score >= self.points_to_win:
             game_winner_id = winner_id
-            self.db.record_game_complete(list(self.players.keys()), winner_id)
+            self.db.record_game_complete(self.guild_id, list(self.players.keys()), winner_id)
             self.active = False
             self.phase = "lobby"
         else:
@@ -227,7 +229,7 @@ class GameSession:
 
     def end_game(self, record_stats: bool = False) -> None:
         if record_stats and self.players:
-            self.db.record_game_complete(list(self.players.keys()), None)
+            self.db.record_game_complete(self.guild_id, list(self.players.keys()), None)
         self.active = False
         self.phase = "lobby"
         self.black_card = None
@@ -259,10 +261,11 @@ class GameManager:
         self.default_points_to_win = default_points_to_win
         self._sessions: dict[int, GameSession] = {}
 
-    def get_or_create(self, channel_id: int) -> GameSession:
+    def get_or_create(self, guild_id: int, channel_id: int) -> GameSession:
         session = self._sessions.get(channel_id)
         if session is None:
             session = GameSession(
+                guild_id=guild_id,
                 channel_id=channel_id,
                 db=self.db,
                 hand_size=self.default_hand_size,

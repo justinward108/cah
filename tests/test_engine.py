@@ -5,6 +5,9 @@ import unittest
 from cah.database import CardDatabase
 from cah.engine import GameError, GameManager
 
+GUILD_A = 111111111111111111
+GUILD_B = 222222222222222222
+
 
 class EngineTests(unittest.TestCase):
     def setUp(self) -> None:
@@ -20,7 +23,7 @@ class EngineTests(unittest.TestCase):
         self.db.close()
 
     def test_full_game_lifecycle(self) -> None:
-        session = self.manager.get_or_create(1001)
+        session = self.manager.get_or_create(GUILD_A, 1001)
         session.join(1, "Alice")
         with self.assertRaises(GameError):
             session.start_game()
@@ -78,19 +81,30 @@ class EngineTests(unittest.TestCase):
             self.assertEqual(res2.game_winner_id, res1.winner_id)
             self.assertFalse(session.active)
             self.assertEqual(session.phase, "lobby")
-            stats = self.db.get_player_stats(player_id=res1.winner_id)
+            stats = self.db.get_player_stats(GUILD_A, player_id=res1.winner_id)
             self.assertIsNotNone(stats)
             assert stats is not None
             self.assertEqual(stats.game_wins, 1)
             self.assertEqual(stats.round_wins, 2)
+            # Guild B stats remain empty
+            self.assertIsNone(self.db.get_player_stats(GUILD_B, player_id=res1.winner_id))
 
-    def test_channels_are_isolated(self) -> None:
-        s1 = self.manager.get_or_create(1001)
-        s2 = self.manager.get_or_create(2002)
+    def test_channels_and_guilds_are_isolated(self) -> None:
+        s1 = self.manager.get_or_create(GUILD_A, 1001)
+        s2 = self.manager.get_or_create(GUILD_B, 2002)
         s1.join(1, "Alice")
         s1.join(2, "Bob")
         self.assertEqual(len(s1.players), 2)
         self.assertEqual(len(s2.players), 0)
+
+        # Disabling all packs in Guild A does not prevent Guild B from starting a game.
+        self.db.set_pack_enabled(GUILD_A, "all", False)
+        with self.assertRaises(GameError):
+            s1.start_game()
+
+        s2.join(3, "Charlie")
+        s2.join(4, "Dana")
+        self.assertTrue(s2.start_game())
 
 
 if __name__ == "__main__":

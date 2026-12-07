@@ -171,17 +171,17 @@ class CAHBot(discord.Client):
                 "• `/leave` — Leave the game in this channel\n"
                 "• `/hand` — View your current white cards privately\n"
                 "• `/status` — Show current game phase, Czar, and scores\n"
-                "• `/stats [user]` — View player stats\n"
-                "• `/leaderboard` — Top players on this bot\n"
-                "• `/listpacks` — List available card packs\n\n"
+                "• `/stats [user]` — View player stats for this server\n"
+                "• `/leaderboard` — Top players in this server\n"
+                "• `/listpacks` — List available card packs for this server\n\n"
                 "**Admin / Host Commands (Manage Server)**\n"
                 "• `/start [points_to_win]` — Start the game\n"
                 "• `/end` — End the current game\n"
                 "• `/resetgame` — Clear lobby & reset game state\n"
                 "• `/settimer <seconds>` — Set delay between rounds (5–120s)\n"
-                "• `/addcards <pack> <black|white> <text>` — Add a custom card\n"
-                "• `/removecards <card_id>` — Delete a card by ID\n"
-                "• `/filterpacks <pack|all> <enable>` — Enable or disable packs\n"
+                "• `/addcards <pack> <black|white> <text>` — Add a custom card (this server only)\n"
+                "• `/removecards <card_id>` — Delete a custom card added in this server\n"
+                "• `/filterpacks <pack|all> <enable>` — Enable or disable packs for this server\n"
                 "• `/listcards [pack] [type] [limit] [offset]` — Browse cards\n"
                 "• `/searchcards <term>` — Search cards by text"
             )
@@ -189,10 +189,10 @@ class CAHBot(discord.Client):
 
         @tree.command(name="join", description="Join the Cards Against Humanity game in this channel")
         async def join_cmd(interaction: discord.Interaction) -> None:
-            if interaction.channel_id is None:
+            if interaction.guild_id is None or interaction.channel_id is None:
                 await interaction.response.send_message("Run this in a server channel.", ephemeral=True)
                 return
-            session = self.games.get_or_create(interaction.channel_id)
+            session = self.games.get_or_create(interaction.guild_id, interaction.channel_id)
             try:
                 session.join(interaction.user.id, interaction.user.display_name)
             except GameError as exc:
@@ -205,7 +205,7 @@ class CAHBot(discord.Client):
 
         @tree.command(name="leave", description="Leave the game in this channel")
         async def leave_cmd(interaction: discord.Interaction) -> None:
-            if interaction.channel_id is None:
+            if interaction.guild_id is None or interaction.channel_id is None:
                 await interaction.response.send_message("Run this in a server channel.", ephemeral=True)
                 return
             session = self.games.get(interaction.channel_id)
@@ -216,7 +216,7 @@ class CAHBot(discord.Client):
 
         @tree.command(name="hand", description="View your current white cards privately")
         async def hand_cmd(interaction: discord.Interaction) -> None:
-            if interaction.channel_id is None:
+            if interaction.guild_id is None or interaction.channel_id is None:
                 await interaction.response.send_message("Run this in a server channel.", ephemeral=True)
                 return
             session = self.games.get(interaction.channel_id)
@@ -234,7 +234,7 @@ class CAHBot(discord.Client):
 
         @tree.command(name="status", description="Show current game status and scores")
         async def status_cmd(interaction: discord.Interaction) -> None:
-            if interaction.channel_id is None:
+            if interaction.guild_id is None or interaction.channel_id is None:
                 await interaction.response.send_message("Run this in a server channel.", ephemeral=True)
                 return
             session = self.games.get(interaction.channel_id)
@@ -261,10 +261,10 @@ class CAHBot(discord.Client):
             interaction: discord.Interaction,
             points_to_win: app_commands.Range[int, 1, 50] | None = None,
         ) -> None:
-            if interaction.channel_id is None or interaction.channel is None:
+            if interaction.guild_id is None or interaction.channel_id is None or interaction.channel is None:
                 await interaction.response.send_message("Run this in a server channel.", ephemeral=True)
                 return
-            session = self.games.get_or_create(interaction.channel_id)
+            session = self.games.get_or_create(interaction.guild_id, interaction.channel_id)
             try:
                 session.start_game(points_to_win=points_to_win)
             except GameError as exc:
@@ -279,7 +279,7 @@ class CAHBot(discord.Client):
         @app_commands.default_permissions(manage_guild=True)
         @app_commands.checks.has_permissions(manage_guild=True)
         async def end_cmd(interaction: discord.Interaction) -> None:
-            if interaction.channel_id is None:
+            if interaction.guild_id is None or interaction.channel_id is None:
                 await interaction.response.send_message("Run this in a server channel.", ephemeral=True)
                 return
             task = self._round_tasks.pop(interaction.channel_id, None)
@@ -296,7 +296,7 @@ class CAHBot(discord.Client):
         @app_commands.default_permissions(manage_guild=True)
         @app_commands.checks.has_permissions(manage_guild=True)
         async def reset_cmd(interaction: discord.Interaction) -> None:
-            if interaction.channel_id is None:
+            if interaction.guild_id is None or interaction.channel_id is None:
                 await interaction.response.send_message("Run this in a server channel.", ephemeral=True)
                 return
             task = self._round_tasks.pop(interaction.channel_id, None)
@@ -314,61 +314,74 @@ class CAHBot(discord.Client):
             interaction: discord.Interaction,
             seconds: app_commands.Range[int, 5, 120],
         ) -> None:
-            if interaction.channel_id is None:
+            if interaction.guild_id is None or interaction.channel_id is None:
                 await interaction.response.send_message("Run this in a server channel.", ephemeral=True)
                 return
-            session = self.games.get_or_create(interaction.channel_id)
+            session = self.games.get_or_create(interaction.guild_id, interaction.channel_id)
             session.timer_seconds = seconds
             await interaction.response.send_message(
                 f"Between-rounds timer set to **{seconds}** seconds.", ephemeral=True
             )
 
-        @tree.command(name="stats", description="View player statistics")
+        @tree.command(name="stats", description="View player statistics for this server")
         async def stats_cmd(
             interaction: discord.Interaction,
             user: discord.Member | None = None,
         ) -> None:
+            if interaction.guild_id is None:
+                await interaction.response.send_message("Run this in a server channel.", ephemeral=True)
+                return
             target = user or interaction.user
-            stats = self.db.get_player_stats(player_id=target.id)
+            stats = self.db.get_player_stats(interaction.guild_id, player_id=target.id)
             if stats is None:
                 await interaction.response.send_message(
-                    f"No stats recorded yet for **{target.display_name}**.", ephemeral=True
+                    f"No stats recorded yet for **{target.display_name}** in this server.",
+                    ephemeral=True,
                 )
                 return
             await interaction.response.send_message(
-                f"**Stats for {stats.username}**\n"
+                f"**Stats for {stats.username}** (this server)\n"
                 f"• Round wins: **{stats.round_wins}**\n"
                 f"• Game wins: **{stats.game_wins}**\n"
                 f"• Games played: **{stats.games_played}**",
                 ephemeral=True,
             )
 
-        @tree.command(name="leaderboard", description="Show top CAH players")
+        @tree.command(name="leaderboard", description="Show top CAH players in this server")
         async def leaderboard_cmd(interaction: discord.Interaction) -> None:
-            leaders = self.db.get_leaderboard(limit=10)
+            if interaction.guild_id is None:
+                await interaction.response.send_message("Run this in a server channel.", ephemeral=True)
+                return
+            leaders = self.db.get_leaderboard(interaction.guild_id, limit=10)
             if not leaders:
-                await interaction.response.send_message("No games recorded yet.", ephemeral=True)
+                await interaction.response.send_message(
+                    "No games recorded yet in this server.", ephemeral=True
+                )
                 return
             lines = [
                 f"**{i + 1}. {p.username}** — {p.game_wins} game wins, {p.round_wins} round wins ({p.games_played} played)"
                 for i, p in enumerate(leaders)
             ]
-            await interaction.response.send_message("**Leaderboard**\n" + "\n".join(lines))
+            await interaction.response.send_message("**Server Leaderboard**\n" + "\n".join(lines))
 
-        @tree.command(name="listpacks", description="List available card packs")
+        @tree.command(name="listpacks", description="List available card packs for this server")
         async def listpacks_cmd(interaction: discord.Interaction) -> None:
-            packs = self.db.list_packs()
+            if interaction.guild_id is None:
+                await interaction.response.send_message("Run this in a server channel.", ephemeral=True)
+                return
+            packs = self.db.list_packs(interaction.guild_id)
             if not packs:
                 await interaction.response.send_message("No card packs found.", ephemeral=True)
                 return
             lines = [
-                f"• **{p['pack_name']}** ({'enabled' if p['enabled'] else 'disabled'}) — "
+                f"• **{p['pack_name']}** ({'enabled' if p['enabled'] else 'disabled'}"
+                f"{', custom' if p['has_custom'] else ''}) — "
                 f"{p['black_count']} black, {p['white_count']} white"
                 for p in packs
             ]
             await interaction.response.send_message("\n".join(lines), ephemeral=True)
 
-        @tree.command(name="filterpacks", description="Enable or disable a card pack (or 'all')")
+        @tree.command(name="filterpacks", description="Enable or disable a card pack (or 'all') for this server")
         @app_commands.default_permissions(manage_guild=True)
         @app_commands.checks.has_permissions(manage_guild=True)
         async def filterpacks_cmd(
@@ -376,19 +389,23 @@ class CAHBot(discord.Client):
             pack_name: str,
             enable: bool,
         ) -> None:
-            updated = self.db.set_pack_enabled(pack_name, enable)
+            if interaction.guild_id is None:
+                await interaction.response.send_message("Run this in a server channel.", ephemeral=True)
+                return
+            updated = self.db.set_pack_enabled(interaction.guild_id, pack_name, enable)
             if updated == 0:
                 await interaction.response.send_message(
-                    f"No cards found in pack `{pack_name}`. Run `/listpacks` to see pack names.",
+                    f"No pack named `{pack_name}` found in this server. Run `/listpacks` to see pack names.",
                     ephemeral=True,
                 )
                 return
             verb = "enabled" if enable else "disabled"
             await interaction.response.send_message(
-                f"Pack `{pack_name}` {verb} ({updated} cards updated).", ephemeral=True
+                f"Pack `{pack_name}` {verb} for this server ({updated} pack{'s' if updated != 1 else ''} updated).",
+                ephemeral=True,
             )
 
-        @tree.command(name="addcards", description="Add a custom black or white card")
+        @tree.command(name="addcards", description="Add a custom black or white card to this server")
         @app_commands.default_permissions(manage_guild=True)
         @app_commands.checks.has_permissions(manage_guild=True)
         @app_commands.choices(
@@ -403,30 +420,42 @@ class CAHBot(discord.Client):
             card_type: app_commands.Choice[str],
             card_text: str,
         ) -> None:
+            if interaction.guild_id is None:
+                await interaction.response.send_message("Run this in a server channel.", ephemeral=True)
+                return
             try:
-                rec = self.db.add_card(pack_name, card_type.value, card_text)
+                rec = self.db.add_card(
+                    interaction.guild_id, pack_name, card_type.value, card_text
+                )
             except (ValueError, sqlite3.IntegrityError) as exc:
                 await interaction.response.send_message(f"Could not add card: {exc}", ephemeral=True)
                 return
             await interaction.response.send_message(
-                f"Added {rec.card_type} card **#{rec.card_id}** to **{rec.pack_name}**: {rec.card_text}",
+                f"Added {rec.card_type} card **#{rec.card_id}** to **{rec.pack_name}** (this server): {rec.card_text}",
                 ephemeral=True,
             )
 
-        @tree.command(name="removecards", description="Remove a card by its numeric ID")
+        @tree.command(name="removecards", description="Remove a custom card added in this server")
         @app_commands.default_permissions(manage_guild=True)
         @app_commands.checks.has_permissions(manage_guild=True)
         async def removecards_cmd(interaction: discord.Interaction, card_id: int) -> None:
-            removed = self.db.remove_card(card_id)
+            if interaction.guild_id is None:
+                await interaction.response.send_message("Run this in a server channel.", ephemeral=True)
+                return
+            removed = self.db.remove_card(interaction.guild_id, card_id)
             if removed is None:
-                await interaction.response.send_message(f"Card #{card_id} not found.", ephemeral=True)
+                await interaction.response.send_message(
+                    f"Custom card #{card_id} not found in this server. "
+                    "(Built-in starter cards can be disabled with `/filterpacks`, not deleted.)",
+                    ephemeral=True,
+                )
                 return
             await interaction.response.send_message(
-                f"Removed card **#{removed.card_id}** ({removed.pack_name} / {removed.card_type}): {removed.card_text}",
+                f"Removed custom card **#{removed.card_id}** ({removed.pack_name} / {removed.card_type}): {removed.card_text}",
                 ephemeral=True,
             )
 
-        @tree.command(name="listcards", description="List cards in the database")
+        @tree.command(name="listcards", description="List cards available in this server")
         @app_commands.default_permissions(manage_guild=True)
         @app_commands.checks.has_permissions(manage_guild=True)
         @app_commands.choices(
@@ -442,7 +471,11 @@ class CAHBot(discord.Client):
             limit: app_commands.Range[int, 1, 25] = 15,
             offset: app_commands.Range[int, 0, 10000] = 0,
         ) -> None:
+            if interaction.guild_id is None:
+                await interaction.response.send_message("Run this in a server channel.", ephemeral=True)
+                return
             cards = self.db.list_cards(
+                interaction.guild_id,
                 pack_name=pack_name,
                 card_type=card_type.value if card_type else None,
                 limit=limit,
@@ -452,22 +485,25 @@ class CAHBot(discord.Client):
                 await interaction.response.send_message("No matching cards found.", ephemeral=True)
                 return
             lines = [
-                f"`#{c.card_id}` [{c.pack_name} · {c.card_type}] {c.card_text}"
+                f"`#{c.card_id}` [{c.pack_name} · {c.card_type}{' · custom' if c.guild_id else ''}] {c.card_text}"
                 for c in cards
             ]
             body = "\n".join(lines)[:1950]
             await interaction.response.send_message(body, ephemeral=True)
 
-        @tree.command(name="searchcards", description="Search cards by text")
+        @tree.command(name="searchcards", description="Search cards available in this server")
         @app_commands.default_permissions(manage_guild=True)
         @app_commands.checks.has_permissions(manage_guild=True)
         async def searchcards_cmd(interaction: discord.Interaction, search_term: str) -> None:
-            matches = self.db.search_cards(search_term, limit=15)
+            if interaction.guild_id is None:
+                await interaction.response.send_message("Run this in a server channel.", ephemeral=True)
+                return
+            matches = self.db.search_cards(interaction.guild_id, search_term, limit=15)
             if not matches:
                 await interaction.response.send_message("No cards matched your search.", ephemeral=True)
                 return
             lines = [
-                f"`#{c.card_id}` ({score}%) [{c.pack_name} · {c.card_type}] {c.card_text}"
+                f"`#{c.card_id}` ({score}%) [{c.pack_name} · {c.card_type}{' · custom' if c.guild_id else ''}] {c.card_text}"
                 for score, c in matches
             ]
             body = "\n".join(lines)[:1950]
